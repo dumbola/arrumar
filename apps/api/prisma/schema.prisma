@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Instance {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  status    String   @default("DISCONNECTED") // CONNECTING, CONNECTED, DISCONNECTED
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Campaign {
+  id           String   @id @default(uuid())
+  instanceName String
+  message      String
+  // numbers      String[] // REMOVED: Replaced by CampaignLead relation
+  leads        CampaignLead[]
+  status       String   @default("PENDING") // PENDING, PROCESSING, COMPLETED, FAILED
+  createdAt    DateTime @default(now())
+}
+
+model CampaignLead {
+  id           String   @id @default(uuid())
+  campaignId   String
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  number       String
+  variables    Json?
+  status       String   @default("PENDING") // PENDING, FAILED
+  error        String?
+  createdAt    DateTime @default(now())
+
+  @@index([campaignId])
+  @@index([status])
+}
+
+model SystemLog {
+  id        String   @id @default(uuid())
+  level     String   // ERROR, WARN, INFO, DEBUG
+  message   String
+  context   String?  // e.g., "WhatsappService", "HttpException"
+  metadata  Json?    // Store full error stack or request body here
+  createdAt DateTime @default(now())
+}
